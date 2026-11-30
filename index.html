@@ -7,21 +7,45 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="app-shell">
     <!-- ======================================================================
          TOP NAVIGATION BAR
          ====================================================================== -->
-<header class="topbar">
-  <div class="brand-group">
-    <div class="mod-icon" title="Mapart Helper Web Studio">
-      <img id="brandBlockIcon" src="adomination.png" alt="Mapart Helper Icon" />
-    </div>
-    <div class="mod-title">
-      Mapart Helper
-      <span class="mod-badge">Adomination</span>
-    </div>
-  </div>
-</header>
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="mod-icon" title="Mapart Helper Web Studio">
+          <img id="brandBlockIcon" class="mc-pixel-art" alt="Mapart Helper Icon" />
+        </div>
+        <div class="mod-title">
+          Mapart Helper
+          <span class="mod-badge">Adomination</span>
+        </div>
+      </div>
 
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-screen="editor" onclick="switchScreen('editor')">
+          <span>Mapart Editor</span>
+        </button>
+        <button class="nav-tab" data-screen="painter" onclick="switchScreen('painter')">
+          <span>Mapart Painter</span>
+        </button>
+        <button class="nav-tab" data-screen="palette" onclick="switchScreen('palette')">
+          <span>Palette &amp; Presets</span>
+        </button>
+        <button class="nav-tab" data-screen="export" onclick="switchScreen('export')">
+          <span>Export &amp; Schematics</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn" onclick="openKeybindsModal()" title="Customize Mapart Painter keyboard shortcuts">
+          ⌨ Keybinds
+        </button>
+        <button class="btn btn-success" onclick="exportSchematic()" title="Download schematic using your current Export & Schematic settings">
+          ⬇ Export Schematic
+        </button>
+      </div>
+    </header>
 
     <!-- ======================================================================
          SCREEN 1: MAPART EDITOR
@@ -45,7 +69,6 @@
             </div>
           </div>
         </div>
-
         <!-- SECTION 2: MAP GRID & FRAMING -->
         <div class="studio-accordion">
           <div class="accordion-header" onclick="toggleAccordion(this)">
