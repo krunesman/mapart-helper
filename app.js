@@ -3073,14 +3073,13 @@ function getExportNamingMode() {
 
 function formatDynamicTileName(baseName, mx, my, mapsW, mapsH, mode = 'rowcol') {
   const totalMaps = mapsW * mapsH;
-  const padW = Math.max(2, String(mapsW).length);
-  const padH = Math.max(2, String(mapsH).length);
   const padTotal = Math.max(2, String(totalMaps).length);
 
-  const colNum = String(mx + 1).padStart(padW, '0');
-  const rowNum = String(my + 1).padStart(padH, '0');
-
   if (mode === 'xz') {
+    const padW = Math.max(2, String(mapsW).length);
+    const padH = Math.max(2, String(mapsH).length);
+    const colNum = String(mx + 1).padStart(padW, '0');
+    const rowNum = String(my + 1).padStart(padH, '0');
     return `${baseName} X${colNum} Z${rowNum}`;
   }
   if (mode === 'seq') {
@@ -3088,7 +3087,7 @@ function formatDynamicTileName(baseName, mx, my, mapsW, mapsH, mode = 'rowcol') 
     const tot = String(totalMaps).padStart(padTotal, '0');
     return `${baseName} ${seq} of ${tot}`;
   }
-  return `${baseName} R${rowNum} C${colNum}`;
+  return `${baseName} C${mx}R${my}`;
 }
 
 async function exportSchematic() {
@@ -3097,7 +3096,7 @@ async function exportSchematic() {
       state.pixelBuffer = new Int16Array(state.mapsW * 128 * state.mapsH * 128).fill(-1);
     }
 
-const cfg = getExportSettings();
+    const cfg = getExportSettings();
     const baseName = getExportBaseName();
     const namingMode = getExportNamingMode();
     const shadingMode = document.getElementById('shadingMode')?.value || '2d';
@@ -3136,26 +3135,7 @@ const cfg = getExportSettings();
       return;
     }
 
-  if (cfg.splitMode === 'folder') {
-      if (('showDirectoryPicker' in window) && window.location.protocol !== 'file:') {
-        try {
-          const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-          for (const f of files) {
-            const fileHandle = await dirHandle.getFileHandle(f.name, { create: true });
-            const writable = await fileHandle.createWritable();
-            await writable.write(f.bytes);
-            await writable.close();
-          }
-          showToast(`Saved ${files.length} unzipped ${ext} tile files into "${dirHandle.name}/"`);
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') {
-            showToast('Folder export cancelled');
-            return;
-          }
-        }
-      }
-
+    if (cfg.splitMode === 'folder') {
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
         setTimeout(() => {
