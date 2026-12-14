@@ -1401,33 +1401,62 @@ function renderEditorCanvas() {
   applyEditorTransform();
 }
 
-function applyEditorTransform() {
-  const canvas = document.getElementById('editorCanvas');
+function getEditorNumericScale() {
   const stage = document.getElementById('editorStage');
   const width = state.mapsW * 128;
   const height = state.mapsH * 128;
-
-  let scale = state.editorZoom;
-  if (scale === 'fit') {
+  if (state.editorZoom === 'fit') {
     const pad = 48;
     const maxW = Math.max(128, stage.clientWidth - pad);
     const maxH = Math.max(128, stage.clientHeight - pad);
-    scale = Math.min(maxW / width, maxH / height);
-    scale = Math.max(0.25, Math.min(8, scale));
-    document.getElementById('editorZoomLabel').textContent = `Zoom: Fit (${Math.round(scale * 100)}%)`;
-  } else {
-    document.getElementById('editorZoomLabel').textContent = `Zoom: ${Math.round(scale * 100)}%`;
+    return Math.max(0.25, Math.min(8, Math.min(maxW / width, maxH / height)));
   }
+  return Math.max(0.25, Math.min(10, Number(state.editorZoom) || 1));
+}
+
+function zoomEditorAtPoint(targetZoom, clientX = null, clientY = null) {
+  const stage = document.getElementById('editorStage');
+  const prevScale = getEditorNumericScale();
+
+  if (targetZoom === 'fit') {
+    state.editorZoom = 'fit';
+    state.editorPan = { x: 0, y: 0 };
+    applyEditorTransform();
+    return;
+  }
+
+  const nextScale = Math.max(0.25, Math.min(10, Number(targetZoom) || 1));
+  const rect = stage.getBoundingClientRect();
+  const cx = (clientX !== null ? clientX : rect.left + rect.width / 2) - (rect.left + rect.width / 2);
+  const cy = (clientY !== null ? clientY : rect.top + rect.height / 2) - (rect.top + rect.height / 2);
+
+  const ratio = nextScale / prevScale;
+  state.editorPan = {
+    x: cx - (cx - state.editorPan.x) * ratio,
+    y: cy - (cy - state.editorPan.y) * ratio
+  };
+  state.editorZoom = nextScale;
+  applyEditorTransform();
+}
+
+function setEditorZoom(z) {
+  zoomEditorAtPoint(z);
+}
+
+function applyEditorTransform() {
+  const canvas = document.getElementById('editorCanvas');
+  const width = state.mapsW * 128;
+  const height = state.mapsH * 128;
+  const scale = getEditorNumericScale();
+
+  document.getElementById('editorZoomLabel').textContent =
+    state.editorZoom === 'fit'
+      ? `Zoom: Fit (${Math.round(scale * 100)}%)`
+      : `Zoom: ${Math.round(scale * 100)}%`;
 
   canvas.style.width = `${width * scale}px`;
   canvas.style.height = `${height * scale}px`;
   canvas.style.transform = `translate(${state.editorPan.x}px, ${state.editorPan.y}px)`;
-}
-
-function setEditorZoom(z) {
-  state.editorZoom = z;
-  if (z === 'fit') state.editorPan = { x: 0, y: 0 };
-  applyEditorTransform();
 }
 
 function setShowOriginal(flag) {
@@ -1932,12 +1961,25 @@ function renderPainterCanvas(shapePreview = null) {
   document.getElementById('painterZoomLabel').textContent = `Zoom: ${z * 100}%`;
 }
 
-function adjustPainterZoom(dir) {
+function adjustPainterZoom(dir, clientX = null, clientY = null) {
   const steps = [1, 2, 3, 4, 6, 8, 12, 16];
   let idx = steps.indexOf(state.painterZoom);
   if (idx === -1) idx = 3;
-  idx = Math.max(0, Math.min(steps.length - 1, idx + dir));
-  state.painterZoom = steps[idx];
+  const nextIdx = Math.max(0, Math.min(steps.length - 1, idx + dir));
+  const nextZoom = steps[nextIdx];
+  if (nextZoom === state.painterZoom) return;
+
+  const stage = document.getElementById('painterStage');
+  const rect = stage.getBoundingClientRect();
+  const cx = (clientX !== null ? clientX : rect.left + rect.width / 2) - (rect.left + rect.width / 2);
+  const cy = (clientY !== null ? clientY : rect.top + rect.height / 2) - (rect.top + rect.height / 2);
+
+  const ratio = nextZoom / state.painterZoom;
+  state.painterPan = {
+    x: cx - (cx - state.painterPan.x) * ratio,
+    y: cy - (cy - state.painterPan.y) * ratio
+  };
+  state.painterZoom = nextZoom;
   renderPainterCanvas();
 }
 
@@ -3491,9 +3533,9 @@ function setupCanvasInteractions() {
 
   editorStage.addEventListener('wheel', e => {
     e.preventDefault();
-    const current = state.editorZoom === 'fit' ? 1.5 : state.editorZoom;
-    const next = Math.max(0.25, Math.min(10, current * (e.deltaY < 0 ? 1.15 : 0.87)));
-    setEditorZoom(next);
+    const current = getEditorNumericScale();
+    const next = current * (e.deltaY < 0 ? 1.15 : 0.87);
+    zoomEditorAtPoint(next, e.clientX, e.clientY);
   }, { passive: false });
 
   editorCanvas.addEventListener('mousemove', e => {
@@ -3561,7 +3603,7 @@ function setupCanvasInteractions() {
   painterStage.addEventListener('contextmenu', e => e.preventDefault());
   painterStage.addEventListener('wheel', e => {
     e.preventDefault();
-    adjustPainterZoom(e.deltaY < 0 ? 1 : -1);
+    adjustPainterZoom(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY);
   }, { passive: false });
 
   painterStage.addEventListener('mousedown', e => {
