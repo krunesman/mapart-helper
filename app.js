@@ -3116,20 +3116,21 @@ function getExportNamingMode() {
 function formatDynamicTileName(baseName, mx, my, mapsW, mapsH, mode = 'rowcol') {
   const totalMaps = mapsW * mapsH;
   const padTotal = Math.max(2, String(totalMaps).length);
+  const padW = Math.max(2, String(mapsW).length);
+  const padH = Math.max(2, String(mapsH).length);
+  const colNum = String(mx + 1).padStart(padW, '0');
+  const rowNum = String(my + 1).padStart(padH, '0');
 
   if (mode === 'xz') {
-    const padW = Math.max(2, String(mapsW).length);
-    const padH = Math.max(2, String(mapsH).length);
-    const colNum = String(mx + 1).padStart(padW, '0');
-    const rowNum = String(my + 1).padStart(padH, '0');
     return `${baseName} X${colNum} Z${rowNum}`;
   }
   if (mode === 'seq') {
-    const seq = String(my * mapsW + mx + 1).padStart(padTotal, '0');
+    const seq = String(mx * mapsH + my + 1).padStart(padTotal, '0');
     const tot = String(totalMaps).padStart(padTotal, '0');
     return `${baseName} ${seq} of ${tot}`;
   }
-  return `${baseName} C${mx}R${my}`;
+  // Column (C / West-to-East) first, then Row (R / North-to-South), 1-indexed
+  return `${baseName} C${colNum}R${rowNum}`;
 }
 
 async function exportSchematic() {
@@ -3155,8 +3156,8 @@ async function exportSchematic() {
     }
 
     const files = [];
-    for (let my = 0; my < state.mapsH; my++) {
-      for (let mx = 0; mx < state.mapsW; mx++) {
+    for (let mx = 0; mx < state.mapsW; mx++) {
+      for (let my = 0; my < state.mapsH; my++) {
         const x0 = mx * 128;
         const z0 = my * 128;
         const vol = buildMapartVoxelVolume(x0, x0 + 128, z0, z0 + 128, shadingMode, cfg.supportMode, cfg.supportBlock, cfg.extraSupport);
